@@ -556,8 +556,12 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   process.exit(1);
 }
 
-app.listen(PORT, () => {
-  console.log(`✅ SoloCreator.AI running at http://localhost:${PORT}`);
-});
+if (process.env.VERCEL) {
+  module.exports = app;
+} else {
+  app.listen(PORT, () => {
+    console.log(`✅ SoloCreator.AI running at http://localhost:${PORT}`);
+  });
+}
 
 
