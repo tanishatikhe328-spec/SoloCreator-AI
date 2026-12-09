@@ -1,0 +1,39 @@
+CREATE DATABASE IF NOT EXISTS solocreator CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE solocreator;
+
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role ENUM('user','admin') NOT NULL DEFAULT 'user',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS generated_content (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  platform VARCHAR(40) NOT NULL,
+  niche VARCHAR(80) NOT NULL,
+  content_type VARCHAR(80) NOT NULL,
+  tone VARCHAR(60) NOT NULL,
+  context_text VARCHAR(300) NULL,
+  generated_text MEDIUMTEXT NOT NULL,
+  is_favourite BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_content_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_content_user_created (user_id, created_at),
+  INDEX idx_content_favourite (user_id, is_favourite)
+) ENGINE=InnoDB;
+
+SHOW DATABASES;
+USE solocreator;
+SHOW TABLES;
+SELECT * FROM generated_content;
+SELECT * FROM users;
+
+USE solocreator;
+SELECT * FROM users;
+SELECT * FROM generated_content;

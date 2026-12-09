@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SoloCreator.AI – Your Personal Content Partner</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+<style>
+:root{
+  --bg:#04030A;
+  --card:rgba(255,255,255,0.04);
+  --border:rgba(255,255,255,0.08);
+  --border-lit:rgba(255,255,255,0.18);
+  --tx:#F0EEFF;
+  --mu:#8888AA;
+  --hi:#55556A;
+  --p1:#8B5CF6;
+  --p2:#EC4899;
+  --p3:#06B6D4;
+  --grad:linear-gradient(135deg,#8B5CF6,#EC4899);
+  --grad2:linear-gradient(135deg,#8B5CF6 0%,#EC4899 50%,#F97316 100%);
+  --grads:linear-gradient(135deg,rgba(139,92,246,0.14),rgba(236,72,153,0.14));
+  --r:18px;--rs:11px
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;font-size:15px;line-height:1.6;overflow-x:hidden}
+
+/* ━━━━━ CANVAS BG ━━━━━ */
+#bgCanvas{position:fixed;inset:0;z-index:0;width:100%;height:100%}
+
+/* ━━━━━ CSS LAYERS ON TOP OF CANVAS ━━━━━ */
+.bg-layers{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+
+/* 3D perspective grid floor */
+.grid-floor{
+  position:absolute;bottom:-60px;left:-20%;right:-20%;
+  height:55%;
+  background:
+    linear-gradient(rgba(139,92,246,0.15) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(139,92,246,0.15) 1px,transparent 1px);
+  background-size:60px 60px;
+  transform:perspective(400px) rotateX(70deg);
+  transform-origin:bottom center;
+  mask-image:linear-gradient(180deg,transparent 0%,rgba(0,0,0,0.8) 40%,black 100%);
+  animation:gridPulse 4s ease-in-out infinite alternate;
+}
+@keyframes gridPulse{
+  from{opacity:0.6;background-size:60px 60px}
+  to{opacity:1;background-size:62px 62px}
+}
+
+/* Horizon glow */
+.horizon{
+  position:absolute;bottom:42%;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,#8B5CF6,#EC4899,#06B6D4,#8B5CF6,transparent);
+  box-shadow:0 0 30px rgba(139,92,246,0.8),0 0 80px rgba(236,72,153,0.5),0 0 150px rgba(6,182,212,0.3);
+  animation:horizonPulse 3s ease-in-out infinite alternate;
+}
+@keyframes horizonPulse{
+  from{opacity:0.6;box-shadow:0 0 20px rgba(139,92,246,0.6),0 0 60px rgba(236,72,153,0.4)}
+  to{opacity:1;box-shadow:0 0 40px rgba(139,92,246,1),0 0 100px rgba(236,72,153,0.7),0 0 200px rgba(6,182,212,0.4)}
+}
+
+/* Light beams from horizon */
+.beams{position:absolute;bottom:42%;left:50%;transform:translateX(-50%);width:100%;height:60%;overflow:hidden}
+.beam{
+  position:absolute;bottom:0;
+  width:2px;
+  background:linear-gradient(180deg,transparent,rgba(139,92,246,0.3));
+  transform-origin:bottom center;
+  animation:beamFade var(--bd,4s) ease-in-out infinite var(--bdelay,0s) alternate;
+}
+@keyframes beamFade{from{opacity:0}to{opacity:1}}
+
+/* Bokeh lights */
+.bokeh{position:absolute;border-radius:50%;filter:blur(var(--blur,20px));animation:bokehFloat var(--bd,6s) ease-in-out infinite var(--bdelay,0s) alternate}
+@keyframes bokehFloat{
+  0%{transform:translate(0,0) scale(1)}
+  100%{transform:translate(var(--tx2,20px),var(--ty2,-30px)) scale(var(--sc,1.2))}
+}
+
+/* Aurora waves */
+.aurora-wave{
+  position:absolute;top:0;left:-50%;width:200%;height:40%;
+  opacity:0.35;
+  animation:auroraMove var(--ad,8s) ease-in-out infinite alternate;
+}
+@keyframes auroraMove{from{transform:translateX(-5%) skewX(-2deg)}to{transform:translateX(5%) skewX(2deg)}}
+
+/* Corner glows */
+.corner-glow{position:absolute;border-radius:50%;filter:blur(100px);animation:cornerPulse 5s ease-in-out infinite alternate}
+.cg1{width:500px;height:500px;background:rgba(139,92,246,0.25);top:-200px;left:-150px;animation-delay:0s}
+.cg2{width:400px;height:400px;background:rgba(236,72,153,0.2);top:-150px;right:-100px;animation-delay:1.5s}
+.cg3{width:350px;height:350px;background:rgba(6,182,212,0.15);bottom:10%;right:-100px;animation-delay:3s}
+@keyframes cornerPulse{from{opacity:0.5;transform:scale(1)}to{opacity:0.9;transform:scale(1.15)}}
+
+/* Floating orbs */
+.orb{
+  position:absolute;border-radius:50%;
+  animation:orbFloat var(--od,10s) ease-in-out infinite alternate;
+}
+@keyframes orbFloat{
+  0%{transform:translate(0,0) scale(1);opacity:var(--oo,0.6)}
+  100%{transform:translate(var(--ox,30px),var(--oy,-40px)) scale(var(--os,1.1));opacity:0.9}
+}
+
+/* ━━━━━ NAV ━━━━━ */
+nav{
+  position:sticky;top:0;z-index:200;
+  background:rgba(4,3,10,0.75);
+  backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--border);
+  padding:0 28px;height:64px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.brand{font-family:'Syne',sans-serif;font-size:21px;font-weight:800;background:var(--grad2);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;text-decoration:none;letter-spacing:-0.5px}
+.nav-right{display:flex;align-items:center;gap:10px}
+.nav-badge{background:var(--grads);border:1px solid rgba(139,92,246,0.4);border-radius:20px;padding:4px 14px;font-size:12px;font-weight:600;color:#C4B5FD;display:none}
+.nav-by{font-size:12px;color:var(--hi);display:flex;align-items:center;gap:5px}
+.nav-by span{color:#A78BFA;font-weight:500}
+
+/* ━━━━━ MAIN ━━━━━ */
+main{position:relative;z-index:2;max-width:820px;margin:0 auto;padding:56px 20px 100px}
+
+/* ━━━━━ HERO ━━━━━ */
+.hero{text-align:center;margin-bottom:48px}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(139,92,246,0.1);
+  border:1px solid rgba(139,92,246,0.4);
+  border-radius:30px;padding:7px 18px;
+  font-size:12px;font-weight:600;color:#C4B5FD;
+  margin-bottom:24px;letter-spacing:0.04em;text-transform:uppercase;
+  box-shadow:0 0 20px rgba(139,92,246,0.2);
+}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#22C55E;box-shadow:0 0 10px #22C55E,0 0 20px rgba(34,197,94,0.5);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.hero h1{font-family:'Syne',sans-serif;font-size:clamp(32px,6vw,54px);font-weight:800;line-height:1.08;letter-spacing:-2px;margin-bottom:16px;text-shadow:0 0 60px rgba(139,92,246,0.3)}
+.g1{background:var(--grad2);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 20px rgba(139,92,246,0.4))}
+.hero p{color:var(--mu);font-size:17px;max-width:480px;margin:0 auto 32px}
+.hero-stats{display:inline-flex;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:30px;overflow:hidden;box-shadow:0 0 30px rgba(139,92,246,0.1)}
+.hstat{font-size:13px;color:var(--mu);padding:10px 20px;border-right:1px solid var(--border)}
+.hstat:last-child{border-right:none}
+.hstat strong{color:var(--tx);font-weight:700;display:block;font-size:15px}
+
+/* ━━━━━ HOW IT WORKS ━━━━━ */
+.how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+@media(max-width:600px){.how-grid{grid-template-columns:1fr}}
+.how-card{
+  background:rgba(255,255,255,0.03);
+  border:1px solid var(--border);
+  border-radius:var(--r);padding:20px;text-align:center;
+  backdrop-filter:blur(12px);
+  transition:all 0.3s;
+}
+.how-card:hover{border-color:rgba(139,92,246,0.4);box-shadow:0 0 20px rgba(139,92,246,0.15);transform:translateY(-3px)}
+.how-num{width:36px;height:36px;border-radius:50%;background:var(--grad);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:15px;font-weight:800;color:#fff;margin:0 auto 12px;box-shadow:0 0 15px rgba(139,92,246,0.4)}
+.how-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:6px}
+.how-desc{font-size:12px;color:var(--mu);line-height:1.6}
+
+/* ━━━━━ CARDS ━━━━━ */
+.card{
+  background:rgba(255,255,255,0.035);
+  border:1px solid var(--border);
+  border-radius:var(--r);padding:24px;margin-bottom:14px;
+  backdrop-filter:blur(20px);
+  transition:border-color 0.3s,box-shadow 0.3s;
+  position:relative;overflow:hidden;
+}
+.card::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(139,92,246,0.04),transparent 60%);
+  pointer-events:none;
+}
+.card:hover{border-color:rgba(139,92,246,0.3);box-shadow:0 0 30px rgba(139,92,246,0.08)}
+.card-head{display:flex;align-items:center;gap:9px;font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--hi);margin-bottom:18px}
+.card-head i{font-size:15px;color:var(--p1)}
+.slabel{font-size:11px;font-weight:600;color:var(--hi);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:10px}
+
+/* ━━━━━ PILLS ━━━━━ */
+.pill-group{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+.pill{padding:8px 16px;border-radius:30px;border:1px solid var(--border);font-size:13px;font-family:'Inter',sans-serif;font-weight:500;cursor:pointer;background:transparent;color:var(--mu);transition:all 0.2s;user-select:none;display:inline-flex;align-items:center;gap:6px}
+.pill:hover{border-color:rgba(139,92,246,0.5);color:#C4B5FD;background:rgba(139,92,246,0.08);box-shadow:0 0 15px rgba(139,92,246,0.1)}
+.pill.on{background:linear-gradient(135deg,rgba(139,92,246,0.2),rgba(236,72,153,0.15));border-color:rgba(139,92,246,0.6);color:#DDD6FE;font-weight:600;box-shadow:0 0 20px rgba(139,92,246,0.25),inset 0 0 20px rgba(139,92,246,0.05)}
+
+/* ━━━━━ FORM ━━━━━ */
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:520px){.row2{grid-template-columns:1fr}}
+.field label{display:block;font-size:12px;font-weight:500;color:var(--mu);margin-bottom:7px}
+select,textarea{width:100%;padding:12px 15px;border:1px solid var(--border);border-radius:var(--rs);background:rgba(255,255,255,0.04);color:var(--tx);font-family:'Inter',sans-serif;font-size:14px;outline:none;transition:all 0.2s;appearance:none}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%23666' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-color:rgba(255,255,255,0.04);background-position:right 12px center;padding-right:34px}
+select option{background:#0D0B1A;color:var(--tx)}
+select:focus,textarea:focus{border-color:rgba(139,92,246,0.7);box-shadow:0 0 0 3px rgba(139,92,246,0.15),0 0 20px rgba(139,92,246,0.1);background:rgba(255,255,255,0.06)}
+textarea{height:82px;resize:none}
+textarea::placeholder{color:var(--hi)}
+.ctx-wrap{position:relative}
+.ctx-count{position:absolute;bottom:10px;right:13px;font-size:11px;color:var(--hi);pointer-events:none}
+
+/* ━━━━━ GEN BUTTON ━━━━━ */
+.gen-btn{
+  width:100%;padding:16px;
+  background:var(--grad);
+  color:#fff;border:none;border-radius:var(--rs);
+  font-family:'Syne',sans-serif;font-size:16px;font-weight:800;
+  letter-spacing:0.03em;cursor:pointer;margin-top:16px;
+  transition:all 0.25s;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  position:relative;overflow:hidden;
+  box-shadow:0 4px 20px rgba(139,92,246,0.3);
+}
+.gen-btn::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.15),transparent);
+  transform:translateX(-100%);
+  transition:transform 0.5s;
+}
+.gen-btn:hover::before{transform:translateX(100%)}
+.gen-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.15),transparent);opacity:0;transition:opacity 0.2s}
+.gen-btn:hover::after{opacity:1}
+.gen-btn:hover{box-shadow:0 8px 40px rgba(139,92,246,0.6),0 0 80px rgba(236,72,153,0.2);transform:translateY(-2px)}
+.gen-btn:disabled{opacity:0.45;cursor:not-allowed;transform:none;box-shadow:0 4px 20px rgba(139,92,246,0.15)}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin 0.8s linear infinite;display:inline-block}
+
+/* ━━━━━ ALERT ━━━━━ */
+.alert{padding:13px 18px;border-radius:var(--rs);font-size:13px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.alert-err{background:rgba(239,68,68,0.08);color:#FCA5A5;border:1px solid rgba(239,68,68,0.25)}
+.alert span{flex:1}
+.alert-x{cursor:pointer;font-size:18px;opacity:0.6}
+
+/* ━━━━━ SKELETON ━━━━━ */
+@keyframes shimmer{0%{background-position:-600px 0}100%{background-position:600px 0}}
+.sk{background:linear-gradient(90deg,rgba(255,255,255,0.04) 25%,rgba(255,255,255,0.1) 50%,rgba(255,255,255,0.04) 75%);background-size:600px 100%;animation:shimmer 1.5s infinite;border-radius:6px;height:14px;margin-bottom:12px}
+
+/* ━━━━━ RESULT CARD ━━━━━ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.rcard{
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(139,92,246,0.2);
+  border-radius:var(--r);overflow:hidden;margin-bottom:14px;
+  backdrop-filter:blur(20px);
+  animation:fadeUp 0.45s cubic-bezier(.16,1,.3,1);
+  box-shadow:0 0 60px rgba(139,92,246,0.15),0 20px 60px rgba(0,0,0,0.4),inset 0 1px 0 rgba(255,255,255,0.07);
+}
+.rcard-stripe{height:3px;background:var(--grad2);box-shadow:0 0 20px rgba(139,92,246,0.8)}
+.rcard-body{padding:24px}
+.rtop{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.rinfo h3{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:8px;letter-spacing:-0.3px}
+.tag-row{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:11px;padding:3px 11px;border-radius:20px;background:rgba(255,255,255,0.05);color:var(--mu);border:1px solid var(--border);font-weight:500}
+.tag.v{background:linear-gradient(135deg,rgba(139,92,246,0.15),rgba(236,72,153,0.12));color:#C4B5FD;border-color:rgba(139,92,246,0.35)}
+.actions{display:flex;gap:8px;flex-shrink:0}
+.abtn{padding:8px 15px;border:1px solid var(--border);border-radius:var(--rs);background:rgba(255,255,255,0.04);cursor:pointer;font-size:13px;font-family:'Inter',sans-serif;color:var(--mu);display:flex;align-items:center;gap:5px;transition:all 0.2s;font-weight:500}
+.abtn:hover{background:rgba(139,92,246,0.12);border-color:rgba(139,92,246,0.4);color:#C4B5FD;box-shadow:0 0 15px rgba(139,92,246,0.15)}
+.abtn.done{background:rgba(34,197,94,0.1);border-color:rgba(34,197,94,0.3);color:#86EFAC}
+.divider{height:1px;background:var(--border);margin-bottom:18px}
+.rbody{font-size:14px;line-height:1.9;color:#D0CEEA;white-space:pre-wrap;word-break:break-word}
+
+/* ━━━━━ WATERMARK ━━━━━ */
+.watermark{margin-top:20px;padding:14px 18px;background:linear-gradient(135deg,rgba(139,92,246,0.1),rgba(236,72,153,0.07));border:1px solid rgba(139,92,246,0.25);border-radius:var(--rs);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;box-shadow:0 0 20px rgba(139,92,246,0.08)}
+.wm-left{display:flex;align-items:center;gap:10px}
+.wm-logo{font-family:'Syne',sans-serif;font-size:13px;font-weight:800;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.wm-text{font-size:11px;color:var(--hi);line-height:1.5}
+.wm-text strong{color:#A78BFA;font-weight:600}
+.wm-badge{font-size:10px;font-weight:700;letter-spacing:0.06em;color:#C4B5FD;background:rgba(139,92,246,0.15);border:1px solid rgba(139,92,246,0.35);padding:3px 10px;border-radius:20px;white-space:nowrap;text-transform:uppercase;box-shadow:0 0 10px rgba(139,92,246,0.2)}
+.rfoot{margin-top:16px;padding-top:14px;border-top:1px solid var(--border);display:flex;gap:20px;flex-wrap:wrap}
+.stat{font-size:12px;color:var(--hi);display:flex;align-items:center;gap:5px}
+.stat i{color:var(--p1)}
+
+/* ━━━━━ STATS BAR ━━━━━ */
+.stats-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.sbox{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:var(--rs);padding:18px;text-align:center;backdrop-filter:blur(12px);transition:all 0.3s;position:relative;overflow:hidden}
+.sbox::after{content:'';position:absolute;inset:0;background:var(--grad);opacity:0;transition:opacity 0.3s}
+.sbox:hover::after{opacity:0.05}
+.sbox:hover{border-color:rgba(139,92,246,0.35);box-shadow:0 0 20px rgba(139,92,246,0.1);transform:translateY(-2px)}
+.sbox .num{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;background:var(--grad2);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sbox .lbl{font-size:11px;color:var(--hi);margin-top:3px;font-weight:500}
+
+/* ━━━━━ TIPS ━━━━━ */
+.tips-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:14px}
+@media(max-width:580px){.tips-grid{grid-template-columns:1fr}}
+.tip-card{background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:var(--rs);padding:16px;display:flex;gap:12px;align-items:flex-start;transition:all 0.2s}
+.tip-card:hover{border-color:rgba(139,92,246,0.25);background:rgba(139,92,246,0.04)}
+.tip-icon{font-size:20px;flex-shrink:0;margin-top:2px}
+.tip-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:4px}
+.tip-desc{font-size:12px;color:var(--mu);line-height:1.6}
+
+/* ━━━━━ SEC LABEL ━━━━━ */
+.sec-lbl{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--hi);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.sec-lbl i{color:var(--p1)}
+
+/* ━━━━━ HISTORY ━━━━━ */
+.hwrap{margin-top:8px}
+.hhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.htitle{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--hi);display:flex;align-items:center;gap:8px}
+.hcnt{background:var(--grads);border:1px solid rgba(139,92,246,0.3);border-radius:20px;padding:2px 9px;font-size:11px;font-weight:700;color:#A78BFA}
+.hitem{border:1px solid var(--border);border-radius:var(--rs);padding:14px 18px;margin-bottom:8px;cursor:pointer;transition:all 0.2s;display:flex;justify-content:space-between;align-items:center;gap:10px;background:rgba(255,255,255,0.025)}
+.hitem:hover{border-color:rgba(139,92,246,0.4);background:rgba(139,92,246,0.06);transform:translateX(4px);box-shadow:0 0 20px rgba(139,92,246,0.08)}
+.hitem h4{font-size:14px;font-weight:600;margin-bottom:3px;color:var(--tx)}
+.hitem p{font-size:12px;color:var(--mu)}
+.hitem-r{font-size:12px;color:var(--hi);white-space:nowrap}
+
+/* ━━━━━ FOOTER ━━━━━ */
+footer{position:relative;z-index:2;text-align:center;padding:40px 20px;font-size:12px;color:var(--hi);border-top:1px solid var(--border);margin-top:40px}
+.footer-logo{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;background:var(--grad2);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;display:block;margin-bottom:10px;filter:drop-shadow(0 0 10px rgba(139,92,246,0.4))}
+footer a{color:#A78BFA;text-decoration:none}
+footer a:hover{color:#C4B5FD}
+</style>
+</head>
+<body>
+
+<!-- ━━━━━ CANVAS BACKGROUND ━━━━━ -->
+<canvas id="bgCanvas"></canvas>
+
+<!-- ━━━━━ CSS BACKGROUND LAYERS ━━━━━ -->
+<div class="bg-layers">
+  <div class="corner-glow cg1"></div>
+  <div class="corner-glow cg2"></div>
+  <div class="corner-glow cg3"></div>
+  <!-- Bokeh lights -->
+  <div class="bokeh" style="width:120px;height:120px;background:rgba(139,92,246,0.5);top:15%;left:8%;--blur:40px;--bd:7s;--bdelay:0s;--tx2:30px;--ty2:-40px;--sc:1.3"></div>
+  <div class="bokeh" style="width:80px;height:80px;background:rgba(236,72,153,0.6);top:25%;right:12%;--blur:30px;--bd:5s;--bdelay:1s;--tx2:-20px;--ty2:30px;--sc:0.8"></div>
+  <div class="bokeh" style="width:60px;height:60px;background:rgba(6,182,212,0.7);top:40%;left:5%;--blur:25px;--bd:9s;--bdelay:2s;--tx2:40px;--ty2:-20px;--sc:1.4"></div>
+  <div class="bokeh" style="width:100px;height:100px;background:rgba(249,115,22,0.4);top:10%;right:25%;--blur:35px;--bd:6s;--bdelay:3s;--tx2:-30px;--ty2:20px;--sc:1.1"></div>
+  <div class="bokeh" style="width:50px;height:50px;background:rgba(139,92,246,0.8);top:60%;right:8%;--blur:20px;--bd:8s;--bdelay:0.5s;--tx2:20px;--ty2:-30px;--sc:1.5"></div>
+  <div class="bokeh" style="width:70px;height:70px;background:rgba(236,72,153,0.5);top:70%;left:15%;--blur:28px;--bd:7s;--bdelay:4s;--tx2:-10px;--ty2:-40px;--sc:0.9"></div>
+  <!-- Beams -->
+  <div class="beams" id="beamsContainer"></div>
+  <!-- Grid floor -->
+  <div class="grid-floor"></div>
+  <!-- Horizon -->
+  <div class="horizon"></div>
+</div>
+
+<nav>
+  <a class="brand" href="#">SoloCreator.AI</a>
+  <div class="nav-right">
+<a href="/library.html"
+   class="abtn"
+   id="libraryBtn"
+   style="display:none;text-decoration:none">
+
+   <i class="bi bi-collection"></i> My Library
+</a>   
+<a href="/instagram.html"
+   class="abtn"
+   style="text-decoration:none">
+    <i class="bi bi-instagram"></i>
+    Instagram Analysis
+</a>
+ <button class="abtn" id="accountBtn" onclick="openAuth()"><i class="bi bi-person-circle"></i> Login</button>
+    <span class="nav-badge" id="navBadge"></span>
+    <div class="nav-by">by <span>MCA STUDENT</span></div>
+  </div>
+</nav>
+
+<main>
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-eyebrow"><div class="live-dot"></div> AI Content Studio — Live</div>
+    <h1>𝑪𝒐𝒏𝒕𝒆𝒏𝒕 𝒕𝒉𝒂𝒕 𝒎𝒂𝒌𝒆𝒔<br><span class="g1">𝒄𝒓𝒆𝒂𝒕𝒐𝒓𝒔 𝒈𝒐 𝒗𝒊𝒓𝒂𝒍</span></h1>
+    <p>Pick your platform, niche and what you need — get real content in seconds. No fluff, no filler.</p>
+    <div class="hero-stats">
+      <div class="hstat"><strong>9</strong>Content Types</div>
+      <div class="hstat"><strong>5</strong>Platforms</div>
+      <div class="hstat"><strong>12</strong>Niches</div>
+      <div class="hstat"><strong>Free</strong>Forever</div>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="sec-lbl"><i class="bi bi-info-circle"></i> How It Works</div>
+  <div class="how-grid" style="margin-bottom:20px">
+    <div class="how-card"><div class="how-num">1</div><div class="how-title">Pick your setup</div><div class="how-desc">Choose platform, niche, content type and tone</div></div>
+    <div class="how-card"><div class="how-num">2</div><div class="how-title">Add some context</div><div class="how-desc">Tell it what your post is about — more detail = better output</div></div>
+    <div class="how-card"><div class="how-num">3</div><div class="how-title">Copy and post</div><div class="how-desc">Get your content and post it. Under 10 seconds total</div></div>
+  </div>
+
+  <div class="stats-bar" id="statsBar" style="display:none">
+    <div class="sbox"><div class="num" id="s1">0</div><div class="lbl">Generated</div></div>
+    <div class="sbox"><div class="num" id="s2">0</div><div class="lbl">Words Created</div></div>
+    <div class="sbox"><div class="num" id="s3">0</div><div class="lbl">In History</div></div>
+  </div>
+
+  <!-- PLATFORM + NICHE -->
+  <div class="card">
+    <div class="card-head"><i class="bi bi-phone"></i> Platform & Niche</div>
+    <div class="slabel">Platform — Where will you post?</div>
+    <div class="pill-group" id="platRow">
+      <div class="pill on" data-v="Instagram" onclick="pick('platRow',this)"><i class="bi bi-instagram"></i> Instagram</div>
+      <div class="pill" data-v="TikTok" onclick="pick('platRow',this)"><i class="bi bi-tiktok"></i> TikTok</div>
+      <div class="pill" data-v="YouTube" onclick="pick('platRow',this)"><i class="bi bi-youtube"></i> YouTube</div>
+      <div class="pill" data-v="LinkedIn" onclick="pick('platRow',this)"><i class="bi bi-linkedin"></i> LinkedIn</div>
+      <div class="pill" data-v="Twitter/X" onclick="pick('platRow',this)"><i class="bi bi-twitter-x"></i> Twitter/X</div>
+    </div>
+    <div class="slabel">Niche — What is your content about?</div>
+    <div class="pill-group" id="nicheRow">
+      <div class="pill on" data-v="Fashion" onclick="pick('nicheRow',this)">👗 Fashion</div>
+      <div class="pill" data-v="Fitness" onclick="pick('nicheRow',this)">💪 Fitness</div>
+      <div class="pill" data-v="Food & Recipes" onclick="pick('nicheRow',this)">🍜 Food</div>
+      <div class="pill" data-v="Travel" onclick="pick('nicheRow',this)">✈️ Travel</div>
+      <div class="pill" data-v="Education" onclick="pick('nicheRow',this)">📚 Education</div>
+      <div class="pill" data-v="Tech & Gadgets" onclick="pick('nicheRow',this)">💻 Tech</div>
+      <div class="pill" data-v="Beauty & Skincare" onclick="pick('nicheRow',this)">💄 Beauty</div>
+      <div class="pill" data-v="Gaming" onclick="pick('nicheRow',this)">🎮 Gaming</div>
+      <div class="pill" data-v="Personal Finance" onclick="pick('nicheRow',this)">💰 Finance</div>
+      <div class="pill" data-v="Mental Health & Wellness" onclick="pick('nicheRow',this)">🧠 Wellness</div>
+      <div class="pill" data-v="Business & Entrepreneurship" onclick="pick('nicheRow',this)">🚀 Business</div>
+      <div class="pill" data-v="Parenting" onclick="pick('nicheRow',this)">👶 Parenting</div>
+    </div>
+  </div>
+
+  <!-- CONTENT SETTINGS -->
+  <div class="card">
+    <div class="card-head"><i class="bi bi-sliders"></i> Content Settings</div>
+    <div class="row2">
+      <div class="field">
+        <label>What do you want to create?</label>
+        <select id="contentType">
+          <option value="3 Caption Variants">3 Caption Variants</option>
+          <option value="Video Script">Video Script (Hook + Body + CTA)</option>
+          <option value="Hashtag Strategy">Hashtag Strategy (30 tags)</option>
+          <option value="7-Day Content Calendar">7-Day Content Calendar</option>
+          <option value="5 Hook Ideas">5 Scroll-Stopping Hooks</option>
+          <option value="Profile Bio">Profile Bio (3 versions)</option>
+          <option value="CTA Pack">CTA Pack (5 options)</option>
+          <option value="10 Video Ideas">10 Video Ideas</option>
+          <option value="Meme Captions">😂 Meme Captions (5 ideas)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>What tone or vibe?</label>
+        <select id="tone">
+          <option value="Casual & Relatable">Casual & Relatable</option>
+          <option value="Funny & Witty">Funny & Witty</option>
+          <option value="Motivational">Motivational</option>
+          <option value="Educational">Educational</option>
+          <option value="Professional">Professional</option>
+          <option value="Emotional & Heartfelt">Emotional & Heartfelt</option>
+          <option value="Bold & Confident">Bold & Confident</option>
+          <option value="Storytelling">Storytelling</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Extra context <span style="font-weight:300;color:var(--hi)">(optional — makes it way better)</span></label>
+      <div class="ctx-wrap">
+        <textarea id="ctx" maxlength="300" placeholder="e.g. My reel is about 5 winter outfits under ₹500. My followers are college girls aged 18-22..." oninput="upC()"></textarea>
+        <span class="ctx-count" id="ctxC">0 / 300</span>
+      </div>
+    </div>
+    <button class="gen-btn" id="genBtn" onclick="generate()">
+      <i class="bi bi-stars" id="btnIco"></i>
+      <span id="btnTxt">Generate Content</span>
+    </button>
+  </div>
+
+  <div id="alertBox" style="display:none"></div>
+  <div id="resultArea"></div>
+
+  <!-- TIPS -->
+  <div class="sec-lbl" style="margin-top:8px"><i class="bi bi-lightbulb"></i> Creator Tips</div>
+  <div class="tips-grid">
+    <div class="tip-card"><div class="tip-icon">⏰</div><div><div class="tip-title">Best time to post on Instagram</div><div class="tip-desc">Tuesday to Friday, 9am–11am or 7pm–9pm. Avoid Monday mornings and Sunday nights.</div></div></div>
+    <div class="tip-card"><div class="tip-icon">🎯</div><div><div class="tip-title">Hook = first 3 seconds</div><div class="tip-desc">If your reel doesn't grab in 3 seconds, people scroll. Always start with a strong line.</div></div></div>
+    <div class="tip-card"><div class="tip-icon">📌</div><div><div class="tip-title">Save rate matters more than likes</div><div class="tip-desc">Content people save tells the algorithm it's valuable. Make content worth saving.</div></div></div>
+    <div class="tip-card"><div class="tip-icon">🔁</div><div><div class="tip-title">Consistency beats perfection</div><div class="tip-desc">Posting 3x a week consistently beats posting 10 times one week and then going silent.</div></div></div>
+  </div>
+
+  <!-- SAVED LIBRARY -->
+  <div id="libraryWrap" class="hwrap" style="display:none">
+    <div class="hhead"><div class="htitle"><i class="bi bi-collection"></i> My Saved Content <span class="hcnt" id="savedCnt">0</span></div><button class="abtn" onclick="loadLibrary()"><i class="bi bi-arrow-clockwise"></i> Refresh</button></div>
+    <div id="savedList"></div>
+  </div> 
+  
+
+  <!-- HISTORY -->
+  <div id="histWrap" class="hwrap" style="display:none">
+    <div class="hhead">
+      <div class="htitle"><i class="bi bi-clock-history"></i> Recent Generations <span class="hcnt" id="hCnt">0</span></div>
+      <button class="abtn" onclick="clearH()"><i class="bi bi-trash"></i> Clear All</button>
+    </div>
+    <div id="hList"></div>
+  </div>
+</main>
+
+
+<style>
+.account-modal{display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.78);backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:18px}
+.account-modal.open{display:flex}.account-box{width:min(100%,430px);background:#100d20;border:1px solid rgba(139,92,246,.35);border-radius:18px;padding:26px;box-shadow:0 20px 80px rgba(0,0,0,.55)}
+.account-box h2{font-family:'Syne',sans-serif;margin-bottom:6px}.account-box p{color:var(--mu);font-size:13px;margin-bottom:18px}.account-box input{width:100%;padding:12px 14px;margin:6px 0 12px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.05);color:var(--tx);outline:none}.account-box input:focus{border-color:var(--p1)}
+.account-actions{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px}.account-message{font-size:12px;color:#FCA5A5;min-height:18px;margin:8px 0}.saved-row{padding:14px 0;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:center;justify-content:space-between}.saved-row:last-child{border:0}.saved-row h4{font-size:13px}.saved-row p{font-size:11px;color:var(--mu)}.saved-actions{display:flex;gap:6px;flex-wrap:wrap}.saved-actions .abtn{padding:6px 9px}
+</style>
+<div class="account-modal" id="authModal" onclick="if(event.target===this)closeAuth()">
+  <div class="account-box">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="authTitle">Welcome back</h2><button class="abtn" onclick="closeAuth()" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+    <p id="authSubtitle">Log in to save your generated content.</p>
+    <form id="authForm" onsubmit="submitAuth(event)">
+      <input id="authName" placeholder="Your name" autocomplete="name" style="display:none">
+      <input id="authEmail" type="email" placeholder="Email address" autocomplete="email" required>
+      <input id="authPassword" type="password" placeholder="Password (minimum 8 characters)" autocomplete="current-password" minlength="8" required>
+      <div class="account-message" id="authMessage"></div>
+      <button class="gen-btn" type="submit" id="authSubmit" style="margin-top:0">Log In</button>
+    </form>
+    <div class="account-actions"><button class="abtn" id="authSwitch" onclick="toggleAuthMode()">Create an account</button><button class="abtn" id="logoutBtn" onclick="logout()" style="display:none">Log out</button></div>
+  </div>
+</div>
+
+<footer>
+  <span class="footer-logo">SoloCreator.AI</span>
+  <p>Designed & Developed by <strong style="color:#C4B5FD">MCA STUDENTS  .</strong></p>
+  <p style="margin-top:6px">Powered by <a href="https://groq.com" target="_blank">Groq AI</a> &nbsp;·&nbsp; Hosted on <a href="https://vercel.com" target="_blank">Vercel</a></p>
+  <div style="margin-top:10px;color:#3A3A5C;font-size:11px">© 2025 MCA STUDENTS  .. All rights reserved.</div>
+</footer>
+
+<script>
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   EPIC CANVAS BACKGROUND
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+const canvas = document.getElementById('bgCanvas');
+const ctx2d = canvas.getContext('2d');
+let W, H, particles = [], nebulas = [], shootingStars = [];
+
+function resize(){
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  initParticles();
+  initNebulas();
+}
+
+// Particles (stars + floating dots)
+function initParticles(){
+  particles = [];
+  for(let i=0;i<200;i++){
+    particles.push({
+      x: Math.random()*W,
+      y: Math.random()*H,
+      r: Math.random()*1.8+0.2,
+      color: ['#8B5CF6','#EC4899','#06B6D4','#FFFFFF','#F97316'][Math.floor(Math.random()*5)],
+      alpha: Math.random()*0.8+0.2,
+      speed: Math.random()*0.3+0.05,
+      twinkleSpeed: Math.random()*0.02+0.005,
+      twinkleDir: 1,
+      vx: (Math.random()-0.5)*0.2,
+      vy: (Math.random()-0.5)*0.2,
+    });
+  }
+}
+
+// Nebula/aurora blobs
+function initNebulas(){
+  nebulas = [
+    {x:W*0.15,y:H*0.2,rx:300,ry:180,color:'rgba(139,92,246,',alpha:0.12,phase:0,speed:0.008},
+    {x:W*0.8,y:H*0.15,rx:250,ry:150,color:'rgba(236,72,153,',alpha:0.1,phase:1,speed:0.006},
+    {x:W*0.5,y:H*0.6,rx:350,ry:120,color:'rgba(6,182,212,',alpha:0.08,phase:2,speed:0.01},
+    {x:W*0.85,y:H*0.6,rx:200,ry:180,color:'rgba(249,115,22,',alpha:0.07,phase:3,speed:0.007},
+  ];
+}
+
+let frame = 0;
+function draw(){
+  frame++;
+  ctx2d.clearRect(0,0,W,H);
+
+  // Deep space gradient background
+  const bg = ctx2d.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,'#04030A');
+  bg.addColorStop(0.4,'#080514');
+  bg.addColorStop(0.7,'#0A0618');
+  bg.addColorStop(1,'#04030A');
+  ctx2d.fillStyle = bg;
+  ctx2d.fillRect(0,0,W,H);
+
+  // Nebula blobs
+  nebulas.forEach(n=>{
+    n.phase += n.speed;
+    const pulse = Math.sin(n.phase)*0.03;
+    const grad = ctx2d.createRadialGradient(n.x,n.y,0,n.x,n.y,n.rx*(1+pulse));
+    grad.addColorStop(0,n.color+(n.alpha*1.5)+')');
+    grad.addColorStop(0.5,n.color+n.alpha+')');
+    grad.addColorStop(1,n.color+'0)');
+    ctx2d.save();
+    ctx2d.scale(1,n.ry/n.rx);
+    ctx2d.fillStyle=grad;
+    ctx2d.beginPath();
+    ctx2d.arc(n.x,n.y*(n.rx/n.ry),n.rx*(1+pulse),0,Math.PI*2);
+    ctx2d.fill();
+    ctx2d.restore();
+  });
+
+  // Particles (stars)
+  particles.forEach(p=>{
+    p.alpha += p.twinkleSpeed * p.twinkleDir;
+    if(p.alpha>1){p.alpha=1;p.twinkleDir=-1}
+    if(p.alpha<0.1){p.alpha=0.1;p.twinkleDir=1}
+    p.x+=p.vx; p.y+=p.vy;
+    if(p.x<0)p.x=W; if(p.x>W)p.x=0;
+    if(p.y<0)p.y=H; if(p.y>H)p.y=0;
+    ctx2d.save();
+    ctx2d.globalAlpha=p.alpha;
+    // Glow effect for colored particles
+    if(p.color!=='#FFFFFF'){
+      ctx2d.shadowColor=p.color;
+      ctx2d.shadowBlur=8;
+    }
+    ctx2d.fillStyle=p.color;
+    ctx2d.beginPath();
+    ctx2d.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx2d.fill();
+    ctx2d.restore();
+  });
+
+  // Energy waves (horizontal light sweeps)
+  if(frame%3===0){
+    const wavey = Math.random()*H*0.6;
+    const waveGrad = ctx2d.createLinearGradient(0,wavey,W,wavey);
+    waveGrad.addColorStop(0,'rgba(139,92,246,0)');
+    waveGrad.addColorStop(0.4,'rgba(139,92,246,0.04)');
+    waveGrad.addColorStop(0.6,'rgba(236,72,153,0.04)');
+    waveGrad.addColorStop(1,'rgba(236,72,153,0)');
+    ctx2d.fillStyle=waveGrad;
+    ctx2d.fillRect(0,wavey-0.5,W,1);
+  }
+
+  // Shooting stars
+  if(Math.random()<0.008 && shootingStars.length<3){
+    shootingStars.push({
+      x:Math.random()*W*0.7,
+      y:Math.random()*H*0.4,
+      vx:8+Math.random()*6,
+      vy:3+Math.random()*4,
+      len:100+Math.random()*80,
+      alpha:1,
+      color:['#8B5CF6','#EC4899','#06B6D4','#FFFFFF'][Math.floor(Math.random()*4)]
+    });
+  }
+  shootingStars = shootingStars.filter(s=>{
+    s.x+=s.vx; s.y+=s.vy; s.alpha-=0.025;
+    if(s.alpha<=0) return false;
+    const grad=ctx2d.createLinearGradient(s.x,s.y,s.x-s.vx*(s.len/8),s.y-s.vy*(s.len/8));
+    grad.addColorStop(0,s.color.replace(')',`,${s.alpha})`).replace('rgb','rgba'));
+    grad.addColorStop(1,'rgba(255,255,255,0)');
+    ctx2d.save();
+    ctx2d.globalAlpha=s.alpha;
+    ctx2d.strokeStyle=grad;
+    ctx2d.lineWidth=2;
+    ctx2d.shadowColor=s.color;
+    ctx2d.shadowBlur=6;
+    ctx2d.beginPath();
+    ctx2d.moveTo(s.x,s.y);
+    ctx2d.lineTo(s.x-s.vx*(s.len/8),s.y-s.vy*(s.len/8));
+    ctx2d.stroke();
+    ctx2d.restore();
+    return true;
+  });
+
+  // Light rays from top-center
+  for(let i=0;i<6;i++){
+    const angle=-Math.PI/2 + (i-2.5)*0.18 + Math.sin(frame*0.01+i)*0.05;
+    const rayLen = H*0.7;
+    const rayAlpha = 0.03 + Math.sin(frame*0.008+i*1.2)*0.015;
+    const x2 = W/2 + Math.cos(angle)*rayLen;
+    const y2 = -50 + Math.sin(angle)*rayLen;
+    const rayGrad = ctx2d.createLinearGradient(W/2,-50,x2,y2);
+    rayGrad.addColorStop(0,'rgba(139,92,246,'+rayAlpha+')');
+    rayGrad.addColorStop(1,'rgba(236,72,153,0)');
+    ctx2d.save();
+    ctx2d.fillStyle=rayGrad;
+    ctx2d.beginPath();
+    ctx2d.moveTo(W/2-10,-50);
+    ctx2d.lineTo(W/2+10,-50);
+    ctx2d.lineTo(x2+15,y2);
+    ctx2d.lineTo(x2-15,y2);
+    ctx2d.fill();
+    ctx2d.restore();
+  }
+
+  // Animated ring pulses
+  const ringPhase = (frame*0.008)%1;
+  const ringR = ringPhase * Math.max(W,H) * 0.6;
+  const ringAlpha = (1-ringPhase)*0.06;
+  ctx2d.save();
+  ctx2d.strokeStyle=`rgba(139,92,246,${ringAlpha})`;
+  ctx2d.lineWidth=2;
+  ctx2d.beginPath();
+  ctx2d.arc(W/2,H*0.3,ringR,0,Math.PI*2);
+  ctx2d.stroke();
+  ctx2d.restore();
+
+  const ringPhase2 = ((frame*0.008)+0.5)%1;
+  const ringR2 = ringPhase2 * Math.max(W,H) * 0.5;
+  const ringAlpha2 = (1-ringPhase2)*0.04;
+  ctx2d.save();
+  ctx2d.strokeStyle=`rgba(236,72,153,${ringAlpha2})`;
+  ctx2d.lineWidth=1.5;
+  ctx2d.beginPath();
+  ctx2d.arc(W/2,H*0.3,ringR2,0,Math.PI*2);
+  ctx2d.stroke();
+  ctx2d.restore();
+
+  requestAnimationFrame(draw);
+}
+
+// Light beams CSS
+function createBeams(){
+  const c=document.getElementById('beamsContainer');
+  const colors=['rgba(139,92,246,','rgba(236,72,153,','rgba(6,182,212,'];
+  for(let i=0;i<12;i++){
+    const b=document.createElement('div');
+    b.className='beam';
+    const angle=-60+i*12;
+    const h=80+Math.random()*120;
+    const color=colors[i%3];
+    const alpha=0.15+Math.random()*0.2;
+    b.style.cssText=`
+      left:${20+i*6}%;
+      height:${h}%;
+      width:${1+Math.random()*3}px;
+      background:linear-gradient(180deg,transparent,${color}${alpha}),${color}${alpha*0.5}));
+      transform:rotate(${angle}deg);
+      transform-origin:bottom center;
+      --bd:${3+Math.random()*4}s;
+      --bdelay:${Math.random()*4}s;
+    `;
+    c.appendChild(b);
+  }
+}
+
+window.addEventListener('resize',resize);
+resize();
+createBeams();
+draw();
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   APP LOGIC
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+const G={platform:'Instagram',niche:'Fashion',history:[],count:0,words:0};
+let authToken=localStorage.getItem('sc_token')||'', currentContent=null, authMode='login';
+const authHeaders=()=>({'Content-Type':'application/json',...(authToken?{Authorization:'Bearer '+authToken}:{})});
+function openAuth(){document.getElementById('authModal').classList.add('open');document.getElementById('authMessage').textContent='';}
+function closeAuth(){document.getElementById('authModal').classList.remove('open');}
+function toggleAuthMode(){authMode=authMode==='login'?'register':'login';document.getElementById('authTitle').textContent=authMode==='login'?'Welcome back':'Create your account';document.getElementById('authSubtitle').textContent=authMode==='login'?'Log in to access your saved content.':'Create an account to keep your content in My Library.';document.getElementById('authName').style.display=authMode==='register'?'block':'none';document.getElementById('authName').required=authMode==='register';document.getElementById('authPassword').autocomplete=authMode==='login'?'current-password':'new-password';document.getElementById('authSubmit').textContent=authMode==='login'?'Log In':'Create Account';document.getElementById('authSwitch').textContent=authMode==='login'?'Create an account':'Already have an account? Log in';document.getElementById('authMessage').textContent='';}
+
+async function submitAuth(e) {
+    e.preventDefault();
+
+    const msg = document.getElementById("authMessage");
+    msg.textContent = "Please wait...";
+
+    const payload = {
+        email: document.getElementById("authEmail").value.trim(),
+        password: document.getElementById("authPassword").value
+    };
+
+    if (authMode === "register") {
+        payload.name = document.getElementById("authName").value.trim();
+    }
+
+    try {
+        const response = await fetch("/api/auth/" + authMode, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const responseText = await response.text();
+        let data = {};
+
+        if (!responseText.trim()) {
+            throw new Error("Server returned an empty response. Check backend.");
+        }
+
+        try {
+            data = JSON.parse(responseText);
+        } catch {
+            throw new Error("Server returned invalid JSON. Check backend.");
+        }
+
+        if (!response.ok) {
+            throw new Error(data.error || "Authentication failed.");
+        }
+
+        if (!data.token || !data.user) {
+            throw new Error("Missing token or user in server response.");
+        }
+
+        authToken = data.token;
+        localStorage.setItem("sc_token", authToken);
+
+        setAccount(data.user);
+        closeAuth();
+await loadLibrary();
+
+const nextPage = new URLSearchParams(
+    window.location.search
+).get("next");
+
+if (nextPage === "/instagram.html") {
+    window.location.replace("/instagram.html");
+    return;
+}
+    } catch (err) {
+        console.error("Authentication error:", err);
+        msg.textContent = err.message;
+    }
+}
+function setAccount(user){const b=document.getElementById('accountBtn');b.innerHTML='<i class="bi bi-person-check"></i> '+esc(user.name);document.getElementById('libraryBtn').style.display='inline-flex';document.getElementById('logoutBtn').style.display='inline-flex';document.getElementById('authSwitch').style.display='none';}
+function logout(){authToken='';localStorage.removeItem('sc_token');document.getElementById('accountBtn').innerHTML='<i class="bi bi-person-circle"></i> Login';document.getElementById('libraryBtn').style.display='none';document.getElementById('logoutBtn').style.display='none';document.getElementById('authSwitch').style.display='inline-flex';document.getElementById('libraryWrap').style.display='none';closeAuth();}
+async function checkSession(){if(!authToken)return;try{const r=await fetch('/api/auth/me',{headers:authHeaders()});if(!r.ok)throw new Error();const d=await r.json();setAccount(d.user);}catch(_){logout();}}
+async function saveCurrentContent(){if(!currentContent)return;if(!authToken){openAuth();document.getElementById('authMessage').textContent='Please log in or create an account to save content.';return;}try{const r=await fetch('/api/content',{method:'POST',headers:authHeaders(),body:JSON.stringify(currentContent)});const d=await r.json();if(!r.ok)throw new Error(d.error);alert(d.message||'Saved!');await loadLibrary();}catch(e){showErr(e.message);}}
+function openLibrary(){const w=document.getElementById('libraryWrap');w.style.display=w.style.display==='block'?'none':'block';if(w.style.display==='block')loadLibrary();}
+async function loadLibrary(){if(!authToken)return;try{const r=await fetch('/api/content',{headers:authHeaders()});const d=await r.json();if(!r.ok)throw new Error(d.error);const list=d.content||[];document.getElementById('savedCnt').textContent=list.length;document.getElementById('savedList').innerHTML=list.length?list.map(x=>`<div class="saved-row"><div style="min-width:0"><h4>${esc(x.contentType)} ${x.favourite?'★':''}</h4><p>${esc(x.platform)} · ${esc(x.niche)} · ${new Date(x.createdAt).toLocaleDateString()}</p></div><div class="saved-actions"><button class="abtn" onclick="viewSaved(${x.id})">View</button><button class="abtn" onclick="editSaved(${x.id})">Edit</button><button class="abtn" onclick="toggleFavourite(${x.id},${!x.favourite})">${x.favourite?'Unfavourite':'Favourite'}</button><button class="abtn" onclick="deleteSaved(${x.id})"><i class="bi bi-trash"></i></button></div></div>`).join(''):'<p style="color:var(--mu);font-size:13px;padding:16px 0">No saved content yet. Generate something and press Save.</p>';window.savedContent=list;}catch(e){showErr(e.message);}}
+function findSaved(id){return (window.savedContent||[]).find(x=>Number(x.id)===Number(id));}
+function viewSaved(id){const x=findSaved(id);if(!x)return;renderResult(x.text,{ct:x.contentType,platform:x.platform,niche:x.niche,tone:x.tone,ts:new Date(x.createdAt).getTime()});currentContent={platform:x.platform,niche:x.niche,contentType:x.contentType,tone:x.tone,context:x.context||'',text:x.text};}
+async function editSaved(id){const x=findSaved(id);if(!x)return;const updated=prompt('Edit your saved content:',x.text);if(updated===null||!updated.trim())return;try{const r=await fetch('/api/content/'+id,{method:'PUT',headers:authHeaders(),body:JSON.stringify({text:updated})});const d=await r.json();if(!r.ok)throw new Error(d.error);await loadLibrary();}catch(e){showErr(e.message);}}
+async function toggleFavourite(id,favourite){try{const r=await fetch('/api/content/'+id,{method:'PUT',headers:authHeaders(),body:JSON.stringify({favourite})});const d=await r.json();if(!r.ok)throw new Error(d.error);await loadLibrary();}catch(e){showErr(e.message);}}
+async function deleteSaved(id){if(!confirm('Delete this saved content?'))return;try{const r=await fetch('/api/content/'+id,{method:'DELETE',headers:authHeaders()});const d=await r.json();if(!r.ok)throw new Error(d.error);await loadLibrary();}catch(e){showErr(e.message);}}
+
+function pick(r,el){
+  document.querySelectorAll('#'+r+' .pill').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');
+  r==='platRow'?G.platform=el.dataset.v:G.niche=el.dataset.v;
+}
+function upC(){document.getElementById('ctxC').textContent=document.getElementById('ctx').value.length+' / 300';}
+function wc(t){return t.trim().split(/\s+/).filter(Boolean).length;}
+function ago(ts){const d=Math.floor((Date.now()-ts)/1000);if(d<60)return'just now';if(d<3600)return Math.floor(d/60)+'m ago';return Math.floor(d/3600)+'h ago';}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function showErr(m){
+  const b=document.getElementById('alertBox');
+  b.innerHTML=`<div class="alert alert-err"><span><i class="bi bi-exclamation-triangle"></i> ${m}</span><span class="alert-x" onclick="this.closest('.alert').parentElement.style.display='none'">&times;</span></div>`;
+  b.style.display='block';
+}
+
+const WM=`\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n✦ Generated by SoloCreator.AI\n✦ Created & Owned by MCA STUDENTS  .\n✦ solocreator-ai.vercel.app\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
+
+function renderResult(txt,meta){
+  const id='r'+Date.now();
+  document.getElementById('resultArea').innerHTML=`
+  <div class="rcard" id="${id}">
+    <div class="rcard-stripe"></div>
+    <div class="rcard-body">
+      <div class="rtop">
+        <div class="rinfo">
+          <h3>${meta.ct}</h3>
+          <div class="tag-row">
+            <span class="tag v"><i class="bi bi-phone"></i> ${meta.platform}</span>
+            <span class="tag">${meta.niche}</span>
+            <span class="tag">${meta.tone}</span>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="abtn" id="cp${id}" onclick="doCopy('${id}')"><i class="bi bi-clipboard"></i> Copy</button>
+          <button class="abtn" onclick="saveCurrentContent()"><i class="bi bi-bookmark-plus"></i> Save</button>
+          <button class="abtn" onclick="doDown('${id}','${meta.ct.replace(/['"]/g,'')}')" title="Download"><i class="bi bi-download"></i></button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="rbody" id="rb${id}">${esc(txt)}</div>
+      <div class="watermark">
+        <div class="wm-left">
+          <div class="wm-logo">SoloCreator.AI</div>
+          <div class="wm-text">Created & Owned by <strong>MCA STUDENTS  .</strong><br>solocreator-ai.vercel.app</div>
+        </div>
+        <div class="wm-badge">✦ Protected</div>
+      </div>
+      <div class="rfoot">
+        <span class="stat"><i class="bi bi-fonts"></i> ${wc(txt)} words</span>
+        <span class="stat"><i class="bi bi-lightning-charge-fill"></i> Groq AI</span>
+        <span class="stat"><i class="bi bi-clock"></i> Just now</span>
+      </div>
+    </div>
+  </div>`;
+  document.getElementById('resultArea').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function doCopy(id){
+  const el=document.getElementById('rb'+id);if(!el)return;
+  navigator.clipboard.writeText(el.innerText+WM).then(()=>{
+    const b=document.getElementById('cp'+id);
+    b.innerHTML='<i class="bi bi-check2"></i> Copied!';b.classList.add('done');
+    setTimeout(()=>{b.innerHTML='<i class="bi bi-clipboard"></i> Copy';b.classList.remove('done');},2000);
+  });
+}
+function doDown(id,ct){
+  const el=document.getElementById('rb'+id);if(!el)return;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([el.innerText+WM],{type:'text/plain'}));
+  a.download=ct.replace(/\s+/g,'_')+'_'+Date.now()+'.txt';a.click();
+}
+
+function updateStats(){
+  document.getElementById('statsBar').style.display='grid';
+  document.getElementById('s1').textContent=G.count;
+  document.getElementById('s2').textContent=G.words.toLocaleString();
+  document.getElementById('s3').textContent=G.history.length;
+  const b=document.getElementById('navBadge');
+  b.style.display='inline-block';
+  b.textContent=G.count+' generated';
+}
+function addH(txt,meta){G.history.unshift({txt,meta});if(G.history.length>8)G.history.pop();renderH();}
+function renderH(){
+  const w=document.getElementById('histWrap'),l=document.getElementById('hList'),c=document.getElementById('hCnt');
+  if(!G.history.length){w.style.display='none';return;}
+  w.style.display='block';c.textContent=G.history.length;
+  l.innerHTML=G.history.map((h,i)=>`
+    <div class="hitem" onclick="restoreH(${i})">
+      <div><h4>${h.meta.ct}</h4><p>${h.meta.platform} · ${h.meta.niche} · ${ago(h.meta.ts)}</p></div>
+      <div class="hitem-r"><i class="bi bi-arrow-counterclockwise"></i> Restore</div>
+    </div>`).join('');
+}
+function restoreH(i){const h=G.history[i];if(h)renderResult(h.txt,h.meta);window.scrollTo({top:0,behavior:'smooth'});}
+function clearH(){G.history=[];renderH();updateStats();}
+
+async function generate(){
+  
+    // Login required before generating content
+  if (!authToken) {
+    openAuth();
+    document.getElementById('authMessage').textContent =
+      'Please log in or create an account before generating content.';
+    return;
+  }
+  const ct=document.getElementById('contentType').value;
+  const tone=document.getElementById('tone').value;
+  const ctx=document.getElementById('ctx').value.trim();
+  const btn=document.getElementById('genBtn'),ico=document.getElementById('btnIco'),t=document.getElementById('btnTxt');
+  document.getElementById('alertBox').style.display='none';
+  btn.disabled=true;ico.className='bi bi-arrow-repeat spin';t.textContent='Generating…';
+  document.getElementById('resultArea').innerHTML=`
+    <div class="card">
+      <div style="margin-bottom:18px">
+        <div class="sk" style="width:48%"></div>
+        <div class="sk" style="width:84%"></div>
+        <div class="sk" style="width:66%"></div>
+        <div class="sk" style="width:80%;margin-bottom:0"></div>
+      </div>
+      <p style="font-size:13px;color:var(--hi);text-align:center;padding:10px 0">
+        <i class="bi bi-arrow-repeat spin"></i>&nbsp; Creating your ${ct.toLowerCase()}… 5–10 seconds
+      </p>
+    </div>`;
+  try{
+    const res=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({platform:G.platform,niche:G.niche,contentType:ct,tone,context:ctx})});
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error||'Server error');
+    const meta={platform:G.platform,niche:G.niche,ct,tone,ts:Date.now()};
+    currentContent={platform:G.platform,niche:G.niche,contentType:ct,tone,context:ctx,text:data.result};
+    renderResult(data.result,meta);addH(data.result,meta);
+    G.count++;G.words+=wc(data.result);updateStats();
+  }catch(e){
+    document.getElementById('resultArea').innerHTML='';showErr(e.message);
+  }finally{
+    btn.disabled=false;ico.className='bi bi-stars';t.textContent='Generate Content';
+  }
+}
+checkSession();
+
+const params = new URLSearchParams(window.location.search);
+
+if (params.get("login") === "1") {
+    openAuth();
+
+    document.getElementById("authMessage").textContent =
+        "Please log in to access Instagram Analysis.";
+}
+</script>
+</body>
+</html>
