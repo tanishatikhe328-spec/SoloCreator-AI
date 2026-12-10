@@ -1,17 +1,3 @@
-console.log("SOLOCREATOR SERVER STARTING");
-
-try {
-  require("dotenv").config();
-  console.log("DOTENV LOADED");
-
-  console.log("JWT SECRET EXISTS:", !!process.env.JWT_SECRET);
-  console.log("GROQ KEY EXISTS:", !!process.env.GROQ_API_KEY);
-  console.log("DATABASE HOST EXISTS:", !!process.env.DB_HOST);
-
-} catch (error) {
-  console.error("STARTUP ERROR:", error);
-  throw error;
-}
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
@@ -23,12 +9,9 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const db = require("./db");
 const authenticate = require("./middleware/auth");
-
+const { register } = require("module");
 
 const app = express();
-app.get("/test", (req, res) => {
-  res.json({ message: "Express is working!" });
-});
 const PORT = process.env.PORT || 3000;
 
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
@@ -50,23 +33,9 @@ const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHea
 app.use(express.static(path.join(__dirname, "public")));
 
 // ── Database health ──
-app.get("/api/health", async (req, res) => {
-  try {
-    await db.query("SELECT 1");
-
-    return res.status(200).json({
-      status: "ok",
-      database: "connected"
-    });
-
-  } catch (err) {
-    console.error("DATABASE HEALTH ERROR:", err);
-
-    return res.status(503).json({
-      status: "error",
-      database: "unavailable"
-    });
-  }
+app.get("/api/health", async (_req, res) => {
+  try { await db.query("SELECT 1"); res.json({ status: "ok", database: "connected" }); }
+  catch (_) { res.status(503).json({ status: "error", database: "unavailable" }); }
 });
 
 // ── Authentication ──
@@ -137,16 +106,16 @@ app.post("/api/auth/register", authLimiter, async (req, res) => {
       token,
       user
     });
-} catch (err) {
-  console.error("REGISTRATION ERROR:", err);
 
-  return res.status(500).json({
-    error: "Could not create your account."
-    }); 
-}
-  
-// ── Login ──
-app.post("/api/auth/login", authLimiter, async (req, res) => {
+  } catch (err) {
+    console.error("Registration error:", err);
+    return res.status(500).json({
+      error: "Could not create your account."
+    });
+  }
+});
+
+
 app.post("/api/auth/login", authLimiter, async (req, res) => {
     try {
         const email = String(req.body?.email || "")
@@ -173,7 +142,7 @@ app.post("/api/auth/login", authLimiter, async (req, res) => {
                 error: "Incorrect email or password."
             });
         }
- });
+
         const row = rows[0];
 
         const validPassword = await bcrypt.compare(
@@ -582,17 +551,13 @@ Prioritize ideas that are trending, searchable, and shareable. Mix evergreen and
   return prompts[contentType] || prompts["3 Caption Variants"];
 }
 
-// Check JWT configuration without crashing the server
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-  console.error("WARNING: JWT_SECRET is missing or too short.");
+  console.error("Set JWT_SECRET in .env (at least 32 characters). Server not started.");
+  process.exit(1);
 }
 
-// Export Express app for Vercel
-module.exports = app;
+app.listen(PORT, () => {
+  console.log(`✅ SoloCreator.AI running at http://localhost:${PORT}`);
+});
 
-// Start local server when running locally
-if (!process.env.VERCEL) {
-  app.listen(PORT, () => {
-    console.log(`✅ SoloCreator.AI running at http://localhost:${PORT}`);
-  });
-}
+
