@@ -36,9 +36,23 @@ const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHea
 app.use(express.static(path.join(__dirname, "public")));
 
 // ── Database health ──
-app.get("/api/health", async (_req, res) => {
-  try { await db.query("SELECT 1"); res.json({ status: "ok", database: "connected" }); }
-  catch (_) { res.status(503).json({ status: "error", database: "unavailable" }); }
+app.get("/api/health", async (req, res) => {
+  try {
+    await db.query("SELECT 1");
+
+    return res.status(200).json({
+      status: "ok",
+      database: "connected"
+    });
+
+  } catch (err) {
+    console.error("DATABASE HEALTH ERROR:", err);
+
+    return res.status(503).json({
+      status: "error",
+      database: "unavailable"
+    });
+  }
 });
 
 // ── Authentication ──
