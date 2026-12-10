@@ -12,6 +12,9 @@ const authenticate = require("./middleware/auth");
 
 
 const app = express();
+app.get("/test", (req, res) => {
+  res.json({ message: "Express is working!" });
+});
 const PORT = process.env.PORT || 3000;
 
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
