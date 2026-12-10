@@ -128,9 +128,9 @@ app.post("/api/auth/register", authLimiter, async (req, res) => {
 
   return res.status(500).json({
     error: "Could not create your account."
-  });
+    }); 
 }
-}); 
+  
 // ── Login ──
 app.post("/api/auth/login", authLimiter, async (req, res) => {
 app.post("/api/auth/login", authLimiter, async (req, res) => {
@@ -159,7 +159,7 @@ app.post("/api/auth/login", authLimiter, async (req, res) => {
                 error: "Incorrect email or password."
             });
         }
-
+ });
         const row = rows[0];
 
         const validPassword = await bcrypt.compare(
