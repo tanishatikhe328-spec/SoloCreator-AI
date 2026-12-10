@@ -107,14 +107,13 @@ app.post("/api/auth/register", authLimiter, async (req, res) => {
       user
     });
 
- } catch (err) {
-    console.error("REGISTRATION ERROR:", err);
-
+  } catch (err) {
+    console.error("Registration error:", err);
     return res.status(500).json({
-        error: "Could not create your account.",
-        code: err.code || "UNKNOWN"
+      error: "Could not create your account."
     });
-}
+  }
+});
 
 
 app.post("/api/auth/login", authLimiter, async (req, res) => {
@@ -181,11 +180,12 @@ app.post("/api/auth/login", authLimiter, async (req, res) => {
         });
 
     } catch (err) {
-    console.error("Registration error:", err);
-    return res.status(500).json({
-      error: "Could not create your account."
-    });
-  }
+        console.error("LOGIN ERROR:", err);
+
+        return res.status(500).json({
+            error: "Could not log in right now."
+        });
+    }
 });
 
 
@@ -552,17 +552,12 @@ Prioritize ideas that are trending, searchable, and shareable. Mix evergreen and
 }
 
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-  console.error("WARNING: JWT_SECRET is missing or too short.");
+  console.error("Set JWT_SECRET in .env (at least 32 characters). Server not started.");
+  process.exit(1);
 }
 
-// Export the Express app for Vercel
-module.exports = app;
-
-// Run locally only
-if (!process.env.VERCEL) {
-  app.listen(PORT, () => {
-    console.log(`SoloCreator.AI running at http://localhost:${PORT}`);
-  });
-}
+app.listen(PORT, () => {
+  console.log(`✅ SoloCreator.AI running at http://localhost:${PORT}`);
+});
 
 
