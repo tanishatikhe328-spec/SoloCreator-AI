@@ -1,3 +1,17 @@
+console.log("SOLOCREATOR SERVER STARTING");
+
+try {
+  require("dotenv").config();
+  console.log("DOTENV LOADED");
+
+  console.log("JWT SECRET EXISTS:", !!process.env.JWT_SECRET);
+  console.log("GROQ KEY EXISTS:", !!process.env.GROQ_API_KEY);
+  console.log("DATABASE HOST EXISTS:", !!process.env.DB_HOST);
+
+} catch (error) {
+  console.error("STARTUP ERROR:", error);
+  throw error;
+}
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
