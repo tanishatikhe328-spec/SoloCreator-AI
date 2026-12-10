@@ -107,14 +107,17 @@ app.post("/api/auth/register", authLimiter, async (req, res) => {
       user
     });
 
-  } catch (err) {
-    console.error("Registration error:", err);
+ } catch (err) {
+    console.error("REGISTRATION ERROR:", {
+      message: err.message,
+      code: err.code,
+      sqlMessage: err.sqlMessage
+    });
+
     return res.status(500).json({
       error: "Could not create your account."
     });
-  }
-});
-
+}
 
 app.post("/api/auth/login", authLimiter, async (req, res) => {
     try {
