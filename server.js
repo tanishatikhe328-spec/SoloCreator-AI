@@ -551,18 +551,17 @@ Prioritize ideas that are trending, searchable, and shareable. Mix evergreen and
   return prompts[contentType] || prompts["3 Caption Variants"];
 }
 
+// Check JWT configuration without crashing the server
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
-  console.error("Set JWT_SECRET in .env (at least 32 characters). Server not started.");
-  process.exit(1);
+  console.error("WARNING: JWT_SECRET is missing or too short.");
 }
 
-if (process.env.VERCEL) {
-  module.exports = app;
-} else {
-if (require.main === module) {
-app.listen(PORT, () => {
+// Export Express app for Vercel
+module.exports = app;
+
+// Start local server when running locally
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
     console.log(`✅ SoloCreator.AI running at http://localhost:${PORT}`);
   });
 }
-
-module.exports = app;
