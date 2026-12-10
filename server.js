@@ -181,12 +181,11 @@ app.post("/api/auth/login", authLimiter, async (req, res) => {
         });
 
     } catch (err) {
-        console.error("LOGIN ERROR:", err);
-
-        return res.status(500).json({
-            error: "Could not log in right now."
-        });
-    }
+    console.error("Registration error:", err);
+    return res.status(500).json({
+      error: "Could not create your account."
+    });
+  }
 });
 
 
