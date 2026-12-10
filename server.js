@@ -9,7 +9,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const db = require("./db");
 const authenticate = require("./middleware/auth");
-const { register } = require("module");
+
 
 const app = express();
 const PORT = process.env.PORT || 3000;
