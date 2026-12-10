@@ -748,7 +748,11 @@ async function submitAuth(e) {
     e.preventDefault();
 
     const msg = document.getElementById("authMessage");
+    const submitButton = document.getElementById("authSubmit");
+    const originalButtonText = submitButton.textContent;
+    msg.style.color = "#FCA5A5";
     msg.textContent = "Please wait...";
+    submitButton.disabled = true;
 
     const payload = {
         email: document.getElementById("authEmail").value.trim(),
@@ -757,6 +761,15 @@ async function submitAuth(e) {
 
     if (authMode === "register") {
         payload.name = document.getElementById("authName").value.trim();
+    }
+
+    // Convert API errors (including JSON objects) into readable messages.
+    function getReadableError(value) {
+        if (typeof value === "string" && value.trim()) return value;
+        if (value && typeof value === "object") {
+            return value.message || value.error_description || value.error || value.detail || "";
+        }
+        return "";
     }
 
     try {
@@ -772,22 +785,31 @@ async function submitAuth(e) {
         const responseText = await response.text();
         let data = {};
 
-        if (!responseText.trim()) {
-            throw new Error("Server returned an empty response. Check backend.");
-        }
-
-        try {
-            data = JSON.parse(responseText);
-        } catch {
-            throw new Error("Server returned invalid JSON. Check backend.");
+        if (responseText.trim()) {
+            try {
+                data = JSON.parse(responseText);
+            } catch (_parseError) {
+                throw new Error(
+                    response.status === 404
+                        ? "Login API was not found. Start the SoloCreator backend with npm start and open http://localhost:3000."
+                        : "The server returned an unexpected response. Check that the backend is running."
+                );
+            }
+        } else if (!response.ok) {
+            throw new Error("The server returned HTTP " + response.status + ". Please check the backend.");
+        } else {
+            throw new Error("The server returned an empty response. Please check the backend.");
         }
 
         if (!response.ok) {
-            throw new Error(data.error || "Authentication failed.");
+            const serverMessage = getReadableError(data.error) ||
+                                  getReadableError(data.message) ||
+                                  getReadableError(data);
+            throw new Error(serverMessage || ("Authentication failed (HTTP " + response.status + ")."));
         }
 
         if (!data.token || !data.user) {
-            throw new Error("Missing token or user in server response.");
+            throw new Error("The server response is missing the login token or user details.");
         }
 
         authToken = data.token;
@@ -795,21 +817,24 @@ async function submitAuth(e) {
 
         setAccount(data.user);
         closeAuth();
-await loadLibrary();
+        await loadLibrary();
 
-const nextPage = new URLSearchParams(
-    window.location.search
-).get("next");
-
-if (nextPage === "/instagram.html") {
-    window.location.replace("/instagram.html");
-    return;
-}
+        const nextPage = new URLSearchParams(window.location.search).get("next");
+        if (nextPage === "/instagram.html") {
+            window.location.replace("/instagram.html");
+            return;
+        }
     } catch (err) {
         console.error("Authentication error:", err);
-        msg.textContent = err.message;
+        const readableMessage = getReadableError(err) ||
+            "Unable to log in. Check your internet connection and backend configuration.";
+        msg.textContent = readableMessage;
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = originalButtonText;
     }
 }
+
 function setAccount(user){const b=document.getElementById('accountBtn');b.innerHTML='<i class="bi bi-person-check"></i> '+esc(user.name);document.getElementById('libraryBtn').style.display='inline-flex';document.getElementById('logoutBtn').style.display='inline-flex';document.getElementById('authSwitch').style.display='none';}
 function logout(){authToken='';localStorage.removeItem('sc_token');document.getElementById('accountBtn').innerHTML='<i class="bi bi-person-circle"></i> Login';document.getElementById('libraryBtn').style.display='none';document.getElementById('logoutBtn').style.display='none';document.getElementById('authSwitch').style.display='inline-flex';document.getElementById('libraryWrap').style.display='none';closeAuth();}
 async function checkSession(){if(!authToken)return;try{const r=await fetch('/api/auth/me',{headers:authHeaders()});if(!r.ok)throw new Error();const d=await r.json();setAccount(d.user);}catch(_){logout();}}
