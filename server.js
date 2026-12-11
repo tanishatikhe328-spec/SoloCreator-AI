@@ -41,6 +41,12 @@ app.get("/api/health", async (_req, res) => {
 // ── Authentication ──
 app.post("/api/auth/register", authLimiter, async (req, res) => {
   try {
+      if (!process.env.JWT_SECRET ||
+    process.env.JWT_SECRET.length < 32) {
+  return res.status(500).json({
+    error: "Server authentication is not configured."
+  });
+}
     const name = String(req.body?.name || "").trim();
     const email = String(req.body?.email || "").trim().toLowerCase();
     const password = String(req.body?.password || "");
@@ -555,9 +561,21 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   console.error("Set JWT_SECRET in .env (at least 32 characters). Server not started.");
   process.exit(1);
 }
+// Validate JWT configuration
+if (!process.env.JWT_SECRET ||
+    process.env.JWT_SECRET.length < 32) {
+  console.error("JWT_SECRET must be at least 32 characters.");
+}
 
-app.listen(PORT, () => {
-  console.log(`✅ SoloCreator.AI running at http://localhost:${PORT}`);
-});
+// Export Express app for Vercel
+module.exports = app;
+
+// Start server only during local development
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`SoloCreator.AI running at http://localhost:${PORT}`);
+  });
+}
+
 
 
